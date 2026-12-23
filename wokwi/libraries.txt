@@ -1,0 +1,6 @@
+# Wokwi Library List
+# See https://docs.wokwi.com/guides/libraries
+
+LiquidCrystal_I2C@1.1.2
+PubSubClient@2.8.0
+ArduinoJson@7.3.0

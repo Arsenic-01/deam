@@ -1,0 +1,261 @@
+{
+  "version": 1,
+  "author": "PowerGrid (Enhanced for goutami neeli)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-text",
+      "id": "hdr_loads",
+      "top": -105,
+      "left": -460,
+      "attrs": { "text": "APPLIANCE RELAY CHANNELS (PRIORITY P1 -> P5)" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "hdr_mcu",
+      "top": -105,
+      "left": 5,
+      "attrs": { "text": "ESP32 CONTROLLER" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "hdr_ui",
+      "top": -105,
+      "left": 240,
+      "attrs": { "text": "DISPLAY, ALERTS & RESET" }
+    },
+
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 20,
+      "left": 10,
+      "attrs": {}
+    },
+
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_emg",
+      "top": -60,
+      "left": -250,
+      "attrs": { "transistor": "npn" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_emg",
+      "top": -40,
+      "left": -350,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_emg",
+      "top": -60,
+      "left": -425,
+      "attrs": { "color": "green", "label": "P1 EMG 100W" }
+    },
+
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_cmp",
+      "top": 35,
+      "left": -250,
+      "attrs": { "transistor": "npn" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_cmp",
+      "top": 55,
+      "left": -350,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_cmp",
+      "top": 35,
+      "left": -425,
+      "attrs": { "color": "blue", "label": "P2 CMP 300W" }
+    },
+
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_fan",
+      "top": 130,
+      "left": -250,
+      "attrs": { "transistor": "npn" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_fan",
+      "top": 150,
+      "left": -350,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_fan",
+      "top": 130,
+      "left": -425,
+      "attrs": { "color": "purple", "label": "P3 FAN 200W" }
+    },
+
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_pmp",
+      "top": 225,
+      "left": -250,
+      "attrs": { "transistor": "npn" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_pmp",
+      "top": 245,
+      "left": -350,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_pmp",
+      "top": 225,
+      "left": -425,
+      "attrs": { "color": "orange", "label": "P4 PUMP 500W" }
+    },
+
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay_ac",
+      "top": 320,
+      "left": -250,
+      "attrs": { "transistor": "npn" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_ac",
+      "top": 340,
+      "left": -350,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_ac",
+      "top": 320,
+      "left": -425,
+      "attrs": { "color": "red", "label": "P5 AC 800W" }
+    },
+
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -65,
+      "left": 240,
+      "attrs": {
+        "pins": "i2c",
+        "i2cAddress": "0x27",
+        "background": "blue",
+        "color": "white"
+      }
+    },
+
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_reset",
+      "top": 125,
+      "left": 265,
+      "attrs": { "color": "green", "label": "RESET (Key: R)", "key": "r" }
+    },
+
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 215,
+      "left": 260,
+      "attrs": { "mode": "smooth", "volume": "0.2" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_buzzer",
+      "top": 300,
+      "left": 250,
+      "attrs": { "text": "Alert Buzzer (GPIO 33)" }
+    },
+
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": 295,
+      "left": 20,
+      "attrs": { "value": "533" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "lbl_pot",
+      "top": 380,
+      "left": -20,
+      "attrs": { "text": "Grid Supply Input (500-3000 W)" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "lcd1:VCC", "esp:5V", "red", [ "h-40", "v250", "h-200" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "h-55", "v85" ] ],
+    [ "lcd1:SCL", "esp:22", "gold", [ "h-30", "v100" ] ],
+    [ "lcd1:SDA", "esp:21", "cyan", [ "h-20", "v125" ] ],
+
+    [ "esp:4", "btn_reset:1.l", "green", [ "h100", "v-5" ] ],
+    [ "btn_reset:2.r", "esp:GND.3", "black", [ "h20", "v-90", "h-220" ] ],
+
+    [ "esp:33", "bz1:2", "magenta", [ "h-40", "v180", "h315" ] ],
+    [ "bz1:1", "esp:GND.3", "black", [ "v-10", "h-120", "v-150" ] ],
+
+    [ "pot1:VCC", "esp:3V3", "red", [ "v35", "h-100", "v-325" ] ],
+    [ "pot1:SIG", "esp:34", "yellow", [ "v20", "h-80", "v-295" ] ],
+    [ "pot1:GND", "esp:GND.1", "black", [ "v50", "h-120", "v-225" ] ],
+
+    [ "esp:13", "relay_emg:IN", "green", [ "h-75", "v-175" ] ],
+    [ "esp:27", "relay_cmp:IN", "blue", [ "h-90", "v-50" ] ],
+    [ "esp:25", "relay_fan:IN", "purple", [ "h-105", "v65" ] ],
+    [ "esp:26", "relay_pmp:IN", "orange", [ "h-120", "v150" ] ],
+    [ "esp:14", "relay_ac:IN", "red", [ "h-135", "v225" ] ],
+
+    [ "relay_emg:VCC", "esp:5V", "red", [ "h20", "v260" ] ],
+    [ "relay_cmp:VCC", "relay_emg:VCC", "red", [ "h15" ] ],
+    [ "relay_fan:VCC", "relay_cmp:VCC", "red", [ "h15" ] ],
+    [ "relay_pmp:VCC", "relay_fan:VCC", "red", [ "h15" ] ],
+    [ "relay_ac:VCC", "relay_pmp:VCC", "red", [ "h15" ] ],
+
+    [ "relay_emg:GND", "esp:GND.1", "black", [ "h10", "v195" ] ],
+    [ "relay_cmp:GND", "relay_emg:GND", "black", [ "h10" ] ],
+    [ "relay_fan:GND", "relay_cmp:GND", "black", [ "h10" ] ],
+    [ "relay_pmp:GND", "relay_fan:GND", "black", [ "h10" ] ],
+    [ "relay_ac:GND", "relay_pmp:GND", "black", [ "h10" ] ],
+
+    [ "relay_emg:COM", "esp:3V3", "red", [ "h-15", "v-35", "h250" ] ],
+    [ "relay_cmp:COM", "relay_emg:COM", "red", [ "h-15" ] ],
+    [ "relay_fan:COM", "relay_cmp:COM", "red", [ "h-15" ] ],
+    [ "relay_pmp:COM", "relay_fan:COM", "red", [ "h-15" ] ],
+    [ "relay_ac:COM", "relay_pmp:COM", "red", [ "h-15" ] ],
+
+    [ "relay_emg:NO", "r_emg:2", "green", [] ],
+    [ "r_emg:1", "led_emg:A", "green", [] ],
+    [ "led_emg:C", "esp:GND.1", "black", [ "v15", "h-25", "v430", "h450" ] ],
+
+    [ "relay_cmp:NO", "r_cmp:2", "blue", [] ],
+    [ "r_cmp:1", "led_cmp:A", "blue", [] ],
+    [ "led_cmp:C", "led_emg:C", "black", [ "v10", "h-25" ] ],
+
+    [ "relay_fan:NO", "r_fan:2", "purple", [] ],
+    [ "r_fan:1", "led_fan:A", "purple", [] ],
+    [ "led_fan:C", "led_cmp:C", "black", [ "v10", "h-25" ] ],
+
+    [ "relay_pmp:NO", "r_pmp:2", "orange", [] ],
+    [ "r_pmp:1", "led_pmp:A", "orange", [] ],
+    [ "led_pmp:C", "led_fan:C", "black", [ "v10", "h-25" ] ],
+
+    [ "relay_ac:NO", "r_ac:2", "red", [] ],
+    [ "r_ac:1", "led_ac:A", "red", [] ],
+    [ "led_ac:C", "led_pmp:C", "black", [ "v10", "h-25" ] ]
+  ],
+  "dependencies": {}
+}

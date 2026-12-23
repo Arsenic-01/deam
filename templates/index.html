@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PowerGrid — Digital Power Management</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+
+    <!-- ===================================== -->
+    <!-- TOP BAR (VERCEL STYLE)                -->
+    <!-- ===================================== -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="header-left">
+                <a href="#" class="brand" id="brandLink" aria-label="PowerGrid Home">
+                    <svg class="brand-logo" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M12 2L22 20H2L12 2Z" fill="currentColor"/>
+                        <path d="M12.6 9.5L9.4 14.5H12.2L11.4 18L14.8 12.8H12L12.6 9.5Z" fill="var(--bg)"/>
+                    </svg>
+                </a>
+                <span class="crumb-sep" aria-hidden="true">/</span>
+                <span class="crumb-org">powergrid</span>
+                <span class="crumb-sep" aria-hidden="true">/</span>
+                <span class="crumb-project">load-controller</span>
+                <span id="envBadge" class="env-badge waiting">
+                    <span class="dot"></span>
+                    <span id="envBadgeText">WAITING</span>
+                </span>
+            </div>
+
+            <div class="header-right">
+                <button type="button" class="cmd-trigger hide-xs" id="cmdPaletteBtn" title="Command Palette (Ctrl+K)">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <span>Find…</span>
+                    <kbd>Ctrl K</kbd>
+                </button>
+
+                <button type="button" class="btn btn-secondary btn-sm hide-xs" id="headerAutoBtn" title="Auto-randomize supply power within limits to simulate real-world fluctuations">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span id="headerAutoBtnText">Auto-Drift</span>
+                </button>
+
+                <button type="button" class="btn btn-secondary btn-sm hide-xs" id="headerSimBtn">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span id="headerSimBtnText">Simulate</span>
+                </button>
+
+                <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle color theme" title="Toggle theme">
+                    <svg class="icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <svg class="icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- HORIZONTAL TAB BAR -->
+        <nav class="tabs" aria-label="Dashboard sections">
+            <div class="tabs-inner">
+                <button type="button" class="tab active" data-page="overview" aria-current="page">Overview</button>
+                <button type="button" class="tab" data-page="load-management">
+                    Load Management
+                    <span class="tab-count" id="tabDeviceCount">5</span>
+                </button>
+                <button type="button" class="tab" data-page="logs">
+                    Logs
+                    <span class="tab-count" id="tabEventCount">0</span>
+                </button>
+                <button type="button" class="tab" data-page="settings">Settings</button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ===================================== -->
+    <!-- MAIN CONTAINER                        -->
+    <!-- ===================================== -->
+    <main class="container">
+
+        <!-- CONTEXT NOTICE BANNER -->
+        <div id="statusBanner" class="notice-banner info" role="status" aria-live="polite">
+            <div class="notice-left">
+                <span class="notice-dot" id="noticeDot"></span>
+                <div>
+                    <strong id="statusTitle">WAITING FOR ESP32</strong>
+                    <span id="statusDescription">Connect Wokwi/ESP32 MQTT telemetry or enable the built-in simulator to preview live load shedding.</span>
+                </div>
+            </div>
+            <div class="notice-actions">
+                <button type="button" class="btn btn-primary btn-xs" id="bannerSimBtn">Enable Simulator</button>
+                <button type="button" class="icon-btn-sm" id="bannerDismissBtn" aria-label="Dismiss notice" title="Dismiss">×</button>
+            </div>
+        </div>
+
+        <!-- ================================= -->
+        <!-- PAGE 1: OVERVIEW                  -->
+        <!-- ================================= -->
+        <section id="page-overview" class="page active">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Overview</h1>
+                    <p class="page-sub">Real-time supply balance, priority load shedding, and MQTT telemetry health.</p>
+                </div>
+                <div class="page-heading-actions">
+                    <span class="meta-pill mono" id="updatedAt">Updated --:--:--</span>
+                    <a class="btn btn-secondary btn-sm" href="/api/export/telemetry.csv" download="powergrid-telemetry.csv">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Export CSV
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4-COL CONNECTED KPI GRID -->
+            <div class="kpi-grid" id="kpiGrid">
+                <div class="kpi-cell">
+                    <div class="kpi-label">
+                        <span>Available Power</span>
+                        <span class="kpi-tag mono" id="supplySourceTag">NONE</span>
+                    </div>
+                    <div class="kpi-value mono">
+                        <span id="available">1800</span><span class="kpi-unit">W</span>
+                    </div>
+                    <div class="progress">
+                        <div id="availableBar" class="progress-fill blue" style="width: 60%"></div>
+                    </div>
+                    <div class="kpi-foot">
+                        <span>Capacity scale <span class="mono" id="nominalCapText">3000 W</span></span>
+                    </div>
+                </div>
+
+                <div class="kpi-cell">
+                    <div class="kpi-label">
+                        <span>Current Load</span>
+                        <span class="kpi-tag mono" id="loadPercent">0%</span>
+                    </div>
+                    <div class="kpi-value mono">
+                        <span id="load">0</span><span class="kpi-unit">W</span>
+                    </div>
+                    <div class="progress">
+                        <div id="loadBar" class="progress-fill green" style="width: 0%"></div>
+                    </div>
+                    <div class="kpi-foot">
+                        <span>Peak recorded <span class="mono" id="peakLoadText">0 W</span></span>
+                    </div>
+                </div>
+
+                <div class="kpi-cell">
+                    <div class="kpi-label">
+                        <span>Power Headroom</span>
+                        <span class="badge badge-neutral" id="balanceChip">WAITING</span>
+                    </div>
+                    <div class="kpi-value mono">
+                        <span id="headroom">1800</span><span class="kpi-unit">W</span>
+                    </div>
+                    <div class="kpi-sub-stats">
+                        <span><strong class="mono" id="activeCount">0</strong>/<span class="mono" id="totalCount">5</span> running</span>
+                        <span class="sep">·</span>
+                        <span><strong class="mono" id="shedCount">0</strong> shed</span>
+                    </div>
+                    <div class="kpi-foot">
+                        <span>Est. energy <span class="mono" id="energyWh">0.00 Wh</span></span>
+                    </div>
+                </div>
+
+                <div class="kpi-cell">
+                    <div class="kpi-label">
+                        <span>Telemetry Health</span>
+                        <span class="badge badge-neutral" id="reliabilityBadge">NO DATA</span>
+                    </div>
+                    <div class="health-rows">
+                        <div class="health-row">
+                            <span>MQTT Broker</span>
+                            <span class="mono" id="mqttStatus">DISCONNECTED</span>
+                        </div>
+                        <div class="health-row">
+                            <span>Telemetry Age</span>
+                            <span class="mono" id="telemetryAge">--</span>
+                        </div>
+                        <div class="health-row">
+                            <span>Last Packet</span>
+                            <span class="mono" id="lastTelemetry">--:--:--</span>
+                        </div>
+                    </div>
+                    <div class="kpi-foot">
+                        <span id="reliabilityWarning">Waiting for ESP32 telemetry</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAIN ANALYTICS GRID (2:1) -->
+            <div class="grid-2-1">
+                <article class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Supply vs. Demand</h2>
+                            <p class="card-sub">Live power telemetry recorded to SQLite</p>
+                        </div>
+                        <div class="segmented" role="group" aria-label="Chart time range" id="rangeSelector">
+                            <button type="button" class="seg-btn" data-minutes="1">1m</button>
+                            <button type="button" class="seg-btn" data-minutes="5">5m</button>
+                            <button type="button" class="seg-btn active" data-minutes="15">15m</button>
+                            <button type="button" class="seg-btn" data-minutes="60">1h</button>
+                            <button type="button" class="seg-btn" data-minutes="all">All</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-box">
+                            <canvas id="powerChart"></canvas>
+                            <div class="chart-empty hidden" id="chartEmpty">
+                                No telemetry samples yet. Start the simulator or connect an ESP32.
+                            </div>
+                        </div>
+                        <div class="chart-footer-legend">
+                            <span><i class="swatch blue"></i>Available supply</span>
+                            <span><i class="swatch green"></i>Active load</span>
+                            <span class="ml-auto mono" id="sampleCountText">0 samples</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Load Allocation</h2>
+                            <p class="card-sub">Active draw by circuit</p>
+                        </div>
+                        <span class="mono muted-sm" id="allocationTotal">0 W</span>
+                    </div>
+                    <div class="card-body allocation-body">
+                        <div class="donut-box">
+                            <canvas id="allocationChart"></canvas>
+                            <div class="donut-center">
+                                <span class="mono donut-val" id="donutVal">0</span>
+                                <span class="donut-label">WATTS</span>
+                            </div>
+                        </div>
+                        <div class="allocation-legend" id="allocationLegend"></div>
+                    </div>
+                </article>
+            </div>
+
+            <!-- LOWER GRID: APPLIANCE PREVIEW + RECENT LOGS -->
+            <div class="grid-1-1">
+                <article class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Circuits</h2>
+                            <p class="card-sub">Priority order (P1 protected first)</p>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-xs" data-goto="load-management">Manage →</button>
+                    </div>
+                    <div class="list-rows" id="overviewAppliances"></div>
+                </article>
+
+                <article class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Recent Activity</h2>
+                            <p class="card-sub">Latest state transitions and commands</p>
+                        </div>
+                        <button type="button" class="btn btn-ghost btn-xs" data-goto="logs">View all →</button>
+                    </div>
+                    <div class="mini-logs" id="overviewLogs"></div>
+                </article>
+            </div>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- PAGE 2: LOAD MANAGEMENT           -->
+        <!-- ================================= -->
+        <section id="page-load-management" class="page">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Load Management</h1>
+                    <p class="page-sub">Control individual circuits, inspect shed/waiting states, and tune priority headroom.</p>
+                </div>
+                <div class="page-heading-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" id="resetBtn">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                            <path d="M3 3v5h5"></path>
+                        </svg>
+                        Reset
+                    </button>
+                    <button type="button" class="btn btn-danger btn-sm" id="allOffBtn">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                            <line x1="12" y1="2" x2="12" y2="12"></line>
+                        </svg>
+                        All Off
+                    </button>
+                </div>
+            </div>
+
+            <!-- POWER BUDGET STACKED BAR -->
+            <article class="card mb-16">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Power Budget Allocation</h2>
+                        <p class="card-sub">
+                            <span class="mono" id="budgetUsed">0 W</span> active of
+                            <span class="mono" id="budgetTotal">1800 W</span> supply
+                            (<span class="mono" id="budgetFree">1800 W</span> remaining)
+                        </p>
+                    </div>
+                    <span class="badge badge-neutral mono" id="budgetPct">0%</span>
+                </div>
+                <div class="card-body">
+                    <div class="budget-bar" id="budgetBar"></div>
+                    <div class="budget-legend" id="budgetLegend"></div>
+                </div>
+            </article>
+
+            <!-- SIMULATOR QUICK CONTROL BAR -->
+            <article class="card mb-16 sim-bar hidden" id="simControlBar">
+                <div class="sim-bar-inner">
+                    <div class="sim-bar-info">
+                        <span class="badge badge-blue">SIMULATOR ACTIVE</span>
+                        <span class="muted-sm">Drag supply or toggle auto-drift:</span>
+                    </div>
+                    <div class="sim-controls-right">
+                        <div class="segmented" id="simAlgoSelector" role="group" aria-label="Load shedding algorithm">
+                            <button type="button" class="seg-btn active" data-algo="greedy" title="Priority order P1 to P5">Greedy</button>
+                            <button type="button" class="seg-btn" data-algo="knapsack" title="0/1 Knapsack DP for optimal utilization">Knapsack</button>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-xs" id="simBarAutoBtn" title="Randomly fluctuate supply within configured Min/Max limits">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="23 4 23 10 17 10"></polyline>
+                                <polyline points="1 20 1 14 7 14"></polyline>
+                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                            </svg>
+                            <span id="simBarAutoBtnText">Auto-Drift</span>
+                        </button>
+                        <div class="sim-slider-wrap">
+                            <input type="range" id="simSupplySlider" min="0" max="3000" step="50" value="1800" aria-label="Simulated available power in Watts">
+                            <span class="mono sim-val" id="simSupplyVal">1800 W</span>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- APPLIANCE CONTROL TABLE -->
+            <article class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Appliance Circuits</h2>
+                        <p class="card-sub">Simulated Wokwi LED loads — not mains-connected hardware</p>
+                    </div>
+                    <span class="meta-pill mono" id="deviceSummaryPill">0 / 5 active</span>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Circuit</th>
+                                <th>Priority</th>
+                                <th class="num">Rated Power</th>
+                                <th>State</th>
+                                <th class="hide-sm">Updated</th>
+                                <th class="right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="applianceTableBody"></tbody>
+                    </table>
+                </div>
+            </article>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- PAGE 3: LOGS (EVENT HISTORY)      -->
+        <!-- ================================= -->
+        <section id="page-logs" class="page">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Logs</h1>
+                    <p class="page-sub">Persistent runtime event stream stored in SQLite.</p>
+                </div>
+                <div class="page-heading-actions">
+                    <a class="btn btn-secondary btn-sm" href="/api/export/events.csv" download="powergrid-events.csv">Export CSV</a>
+                    <button type="button" class="btn btn-secondary btn-sm" id="clearLogsBtn">Clear Logs</button>
+                </div>
+            </div>
+
+            <article class="card">
+                <div class="logs-toolbar">
+                    <div class="search-wrap">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="search" id="logSearch" placeholder="Search logs (e.g. AC, SHED, MQTT)..." aria-label="Search logs">
+                    </div>
+
+                    <div class="segmented" id="logCategoryFilter" role="group" aria-label="Filter logs by category">
+                        <button type="button" class="seg-btn active" data-cat="all">All</button>
+                        <button type="button" class="seg-btn" data-cat="shed">Shed</button>
+                        <button type="button" class="seg-btn" data-cat="restore">Restored</button>
+                        <button type="button" class="seg-btn" data-cat="command">Commands</button>
+                        <button type="button" class="seg-btn" data-cat="mqtt">MQTT</button>
+                        <button type="button" class="seg-btn" data-cat="error">Errors</button>
+                    </div>
+                </div>
+
+                <div class="log-console" id="logsList"></div>
+            </article>
+
+        </section>
+
+        <!-- ================================= -->
+        <!-- PAGE 4: SETTINGS                  -->
+        <!-- ================================= -->
+        <section id="page-settings" class="page">
+
+            <div class="page-heading">
+                <div>
+                    <h1>Settings</h1>
+                    <p class="page-sub">Simulation controls, MQTT broker configuration, and data exports.</p>
+                </div>
+            </div>
+
+            <div class="settings-stack">
+                <!-- SIMULATION MODE -->
+                <article class="card settings-card">
+                    <div class="card-body">
+                        <div class="settings-row">
+                            <div>
+                                <h2 class="card-title">Built-in Simulator</h2>
+                                <p class="card-sub">Generate live priority-based load-shedding telemetry without an active ESP32/Wokwi session. Auto-pauses if real telemetry arrives.</p>
+                            </div>
+                            <label class="switch" aria-label="Enable built-in simulator">
+                                <input type="checkbox" id="settingsSimToggle">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="settings-subpanel">
+                            <div class="slider-header">
+                                <label for="settingsSupplySlider">Simulated Supply Power</label>
+                                <span class="mono" id="settingsSupplyVal">1800 W</span>
+                            </div>
+                            <input type="range" id="settingsSupplySlider" min="0" max="3000" step="50" value="1800">
+                            <div class="preset-row">
+                                <button type="button" class="btn btn-secondary btn-xs" data-preset="2500">Abundant (2500 W)</button>
+                                <button type="button" class="btn btn-secondary btn-xs" data-preset="1800">Normal (1800 W)</button>
+                                <button type="button" class="btn btn-secondary btn-xs" data-preset="1000">Constrained (1000 W)</button>
+                                <button type="button" class="btn btn-secondary btn-xs" data-preset="450">Brownout (450 W)</button>
+                            </div>
+
+                            <div class="auto-drift-box">
+                                <div class="settings-row">
+                                    <div>
+                                        <div class="auto-drift-title">Auto-Drift (Random Potentiometer)</div>
+                                        <div class="muted-sm">Smoothly varies supply within Min/Max limits to simulate real-world grid &amp; solar swings.</div>
+                                    </div>
+                                    <label class="switch" aria-label="Enable auto-drift">
+                                        <input type="checkbox" id="settingsAutoToggle">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div class="limit-inputs">
+                                    <label class="limit-field">
+                                        <span>Min Limit (W)</span>
+                                        <input type="number" id="simMinInput" class="num-input mono" min="0" max="9900" step="50" value="500">
+                                    </label>
+                                    <label class="limit-field">
+                                        <span>Max Limit (W)</span>
+                                        <input type="number" id="simMaxInput" class="num-input mono" min="100" max="10000" step="50" value="3000">
+                                    </label>
+                                    <button type="button" class="btn btn-secondary btn-sm" id="saveLimitsBtn">Apply Limits</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-footer">
+                        <span>Uses exact priority ordering: Emergency Light → Computer → Fan → Water Pump → AC</span>
+                    </div>
+                </article>
+
+                <!-- MQTT CONNECTION DETAILS -->
+                <article class="card settings-card">
+                    <div class="card-body">
+                        <h2 class="card-title">MQTT Telemetry Configuration</h2>
+                        <p class="card-sub mb-16">Loaded from environment variables or local <code class="inline-code">.env</code> file.</p>
+
+                        <div class="kv-grid">
+                            <div class="kv-item">
+                                <span class="kv-label">Broker</span>
+                                <div class="kv-val-row">
+                                    <code class="mono" id="cfgBroker">broker.hivemq.com:1883</code>
+                                    <button type="button" class="copy-btn" data-copy="cfgBroker" title="Copy">Copy</button>
+                                </div>
+                            </div>
+                            <div class="kv-item">
+                                <span class="kv-label">Transport Security</span>
+                                <code class="mono" id="cfgTls">Plain TCP (TLS disabled)</code>
+                            </div>
+                            <div class="kv-item">
+                                <span class="kv-label">Telemetry Topic</span>
+                                <div class="kv-val-row">
+                                    <code class="mono" id="cfgTelemetryTopic">—</code>
+                                    <button type="button" class="copy-btn" data-copy="cfgTelemetryTopic" title="Copy">Copy</button>
+                                </div>
+                            </div>
+                            <div class="kv-item">
+                                <span class="kv-label">Command Topic</span>
+                                <div class="kv-val-row">
+                                    <code class="mono" id="cfgCommandTopic">—</code>
+                                    <button type="button" class="copy-btn" data-copy="cfgCommandTopic" title="Copy">Copy</button>
+                                </div>
+                            </div>
+                            <div class="kv-item">
+                                <span class="kv-label">Stale Timeout</span>
+                                <code class="mono" id="cfgTimeout">10 s</code>
+                            </div>
+                            <div class="kv-item">
+                                <span class="kv-label">Max Power Limit</span>
+                                <code class="mono" id="cfgMaxPower">10000 W</code>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-footer">
+                        <span>Tip: Set <code>MQTT_USE_TLS=true</code>, <code>MQTT_PORT=8883</code>, and <code>API_TOKEN</code> for production deployments.</span>
+                    </div>
+                </article>
+
+                <!-- DATA & DANGER ZONE -->
+                <article class="card settings-card danger-card">
+                    <div class="card-body">
+                        <h2 class="card-title">Data &amp; Controller Actions</h2>
+                        <p class="card-sub mb-16">Export stored SQLite history or send remote controller reset commands.</p>
+                        <div class="action-group">
+                            <a class="btn btn-secondary btn-sm" href="/api/export/telemetry.csv" download="powergrid-telemetry.csv">Download Telemetry CSV</a>
+                            <a class="btn btn-secondary btn-sm" href="/api/export/events.csv" download="powergrid-events.csv">Download Events CSV</a>
+                            <button type="button" class="btn btn-danger btn-sm" id="settingsResetBtn">Reset Controller</button>
+                            <button type="button" class="btn btn-danger btn-sm" id="settingsClearLogsBtn">Clear Event Logs</button>
+                        </div>
+                    </div>
+                    <div class="settings-footer">
+                        <span>Prototype safety note: Wokwi/LED simulation only — never connect to real mains loads.</span>
+                    </div>
+                </article>
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <span>PowerGrid · Digital Power Management &amp; Automatic Load Shedding</span>
+            <span class="mono">ESP32 · Wokwi · MQTT · Flask SSE · SQLite</span>
+        </footer>
+
+    </main>
+</div>
+
+<!-- COMMAND PALETTE (CTRL+K) -->
+<div class="modal-backdrop hidden" id="cmdPalette" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="cmd-modal">
+        <div class="cmd-search-row">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="cmdInput" placeholder="Type a command or jump to a section…" autocomplete="off">
+            <kbd>Esc</kbd>
+        </div>
+        <div class="cmd-list" id="cmdList"></div>
+    </div>
+</div>
+
+<!-- CONFIRMATION MODAL -->
+<div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+        <h3 id="modalTitle">Confirm Action</h3>
+        <p id="modalMessage">Are you sure you want to proceed?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="modalCancel">Cancel</button>
+            <button type="button" class="btn btn-danger btn-sm" id="modalConfirm">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST STACK -->
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+<script src="/static/app.js" defer></script>
+</body>
+</html>
